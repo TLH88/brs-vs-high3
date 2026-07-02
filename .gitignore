@@ -1,0 +1,13 @@
+# Local logs / debug output
+firebase-debug.log
+*.log
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Env
+.env
+.env.*

@@ -1,0 +1,1438 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Military Retirement Analysis: High-3 vs Blended Retirement System</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Serif:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+:root {
+  --paper: #FAFAF7;
+  --ink: #0E1B2C;
+  --ink-soft: #2C3E50;
+  --ink-muted: #5A5A55;
+  --rule: #D6D3C7;
+  --rule-soft: #E8E5DC;
+  --accent: #8A6A1F;
+  --accent-soft: #C8A85A;
+  --accent-bg: #F4ECD6;
+  --highlight: #B8862C;
+  --serif: 'IBM Plex Serif', Georgia, serif;
+  --sans: 'IBM Plex Sans', -apple-system, sans-serif;
+  --mono: 'IBM Plex Mono', monospace;
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+html { scroll-behavior: smooth; }
+
+body {
+  font-family: var(--sans);
+  background: var(--paper);
+  color: var(--ink);
+  line-height: 1.65;
+  font-size: 16px;
+  -webkit-font-smoothing: antialiased;
+}
+
+.layout {
+  display: grid;
+  grid-template-columns: 220px minmax(0, 1fr);
+  max-width: 1200px;
+  margin: 0 auto;
+  gap: 60px;
+  padding: 60px 40px;
+}
+
+nav.toc {
+  position: sticky;
+  top: 40px;
+  align-self: start;
+  font-family: var(--sans);
+  font-size: 13px;
+  border-left: 1px solid var(--rule);
+  padding-left: 16px;
+  max-height: calc(100vh - 80px);
+  overflow-y: auto;
+}
+
+nav.toc .nav-label {
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--ink-muted);
+  margin-bottom: 12px;
+  display: block;
+}
+
+nav.toc a {
+  display: block;
+  color: var(--ink-soft);
+  text-decoration: none;
+  padding: 4px 0;
+  border-bottom: 1px solid transparent;
+  transition: color 0.15s;
+}
+
+nav.toc a:hover { color: var(--highlight); }
+
+main { max-width: 760px; }
+
+/* TYPOGRAPHY */
+h1 {
+  font-family: var(--serif);
+  font-size: 48px;
+  font-weight: 500;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  color: var(--ink);
+  margin-bottom: 16px;
+}
+
+h2 {
+  font-family: var(--serif);
+  font-size: 28px;
+  font-weight: 500;
+  line-height: 1.2;
+  color: var(--ink);
+  margin: 56px 0 16px;
+  padding-top: 24px;
+  border-top: 1px solid var(--rule);
+}
+
+h2:first-of-type { border-top: none; padding-top: 0; }
+
+h3 {
+  font-family: var(--serif);
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--ink);
+  margin: 32px 0 12px;
+}
+
+h4 {
+  font-family: var(--sans);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--accent);
+  margin: 24px 0 8px;
+}
+
+p { margin: 0 0 16px; color: var(--ink-soft); }
+
+p.lede {
+  font-family: var(--serif);
+  font-size: 19px;
+  line-height: 1.55;
+  color: var(--ink);
+  font-weight: 400;
+}
+
+.eyebrow {
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--accent);
+  margin-bottom: 16px;
+  display: block;
+}
+
+.meta {
+  font-family: var(--mono);
+  font-size: 12px;
+  color: var(--ink-muted);
+  letter-spacing: 0.05em;
+  margin: 24px 0 0;
+  padding-top: 16px;
+  border-top: 1px solid var(--rule);
+}
+
+/* HEADER BLOCK */
+.report-header {
+  margin-bottom: 56px;
+  padding-bottom: 32px;
+  border-bottom: 2px solid var(--ink);
+}
+
+/* THESIS BLOCK */
+.thesis {
+  background: var(--accent-bg);
+  border-left: 3px solid var(--highlight);
+  padding: 24px 28px;
+  margin: 32px 0;
+}
+
+.thesis p { color: var(--ink); margin: 0; }
+.thesis p.lede { font-size: 17px; }
+
+/* KPI GRID */
+.kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 16px;
+  margin: 32px 0;
+}
+
+.kpi {
+  background: white;
+  border: 1px solid var(--rule);
+  padding: 18px 20px;
+  border-radius: 4px;
+}
+
+.kpi-label {
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--ink-muted);
+  margin-bottom: 8px;
+}
+
+.kpi-value {
+  font-family: var(--serif);
+  font-size: 28px;
+  font-weight: 500;
+  line-height: 1.1;
+  color: var(--ink);
+  font-feature-settings: 'tnum';
+}
+
+.kpi-sublabel {
+  font-size: 12px;
+  color: var(--ink-muted);
+  margin-top: 6px;
+}
+
+.kpi.featured {
+  background: var(--ink);
+  color: white;
+  border-color: var(--ink);
+}
+
+.kpi.featured .kpi-label,
+.kpi.featured .kpi-sublabel { color: rgba(255,255,255,0.7); }
+
+.kpi.featured .kpi-value { color: white; }
+
+/* TABLES */
+.table-wrap {
+  margin: 24px 0;
+  border: 1px solid var(--rule);
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+
+th, td {
+  text-align: left;
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--rule-soft);
+}
+
+th {
+  background: #F2EFE6;
+  font-weight: 600;
+  font-size: 12px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+}
+
+td { color: var(--ink-soft); font-feature-settings: 'tnum'; }
+
+td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+
+tr:last-child td { border-bottom: none; }
+
+tr.totals td { font-weight: 600; color: var(--ink); background: #F8F5EC; }
+
+/* CHARTS */
+.chart-block {
+  margin: 32px 0 40px;
+  padding: 24px;
+  background: white;
+  border: 1px solid var(--rule);
+  border-radius: 4px;
+}
+
+.chart-title {
+  font-family: var(--serif);
+  font-size: 17px;
+  font-weight: 600;
+  color: var(--ink);
+  margin-bottom: 6px;
+}
+
+.chart-subtitle {
+  font-size: 13px;
+  color: var(--ink-muted);
+  margin-bottom: 16px;
+}
+
+.chart-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin-bottom: 12px;
+  font-size: 12px;
+  color: var(--ink-soft);
+  padding: 12px 14px;
+  background: #F8F5EC;
+  border-radius: 4px;
+}
+
+.chart-legend span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.legend-swatch {
+  width: 12px;
+  height: 12px;
+  border-radius: 2px;
+  display: inline-block;
+}
+
+.legend-line {
+  width: 18px;
+  height: 0;
+  border-top: 2px solid;
+  display: inline-block;
+}
+
+.chart-container {
+  position: relative;
+  width: 100%;
+  height: 320px;
+  margin-top: 8px;
+}
+
+.chart-note {
+  font-size: 12px;
+  color: var(--ink-muted);
+  margin-top: 12px;
+  font-style: italic;
+}
+
+/* PROS/CONS */
+.proscons {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  margin: 24px 0;
+}
+
+.proscons-card {
+  background: white;
+  border: 1px solid var(--rule);
+  border-radius: 4px;
+  padding: 20px 22px;
+}
+
+.proscons-card h4 {
+  margin-top: 0;
+  margin-bottom: 14px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--rule);
+  color: var(--ink);
+  font-size: 14px;
+}
+
+.proscons-card.pros h4 { color: #1F6D3F; }
+.proscons-card.cons h4 { color: #962B2B; }
+
+.proscons-card ul {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.proscons-card li {
+  font-size: 14px;
+  color: var(--ink-soft);
+  padding: 6px 0 6px 18px;
+  position: relative;
+  line-height: 1.55;
+}
+
+.proscons-card.pros li::before {
+  content: '+';
+  position: absolute;
+  left: 0;
+  color: #1F6D3F;
+  font-weight: 600;
+  font-family: var(--mono);
+}
+
+.proscons-card.cons li::before {
+  content: '−';
+  position: absolute;
+  left: 0;
+  color: #962B2B;
+  font-weight: 600;
+  font-family: var(--mono);
+}
+
+/* SCENARIO CARDS */
+.scenario-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 16px;
+  margin: 24px 0;
+}
+
+.scenario-card {
+  background: white;
+  border: 1px solid var(--rule);
+  border-left: 3px solid;
+  border-radius: 4px;
+  padding: 18px 22px;
+}
+
+.scenario-card[data-id="A"] { border-left-color: #898781; }
+.scenario-card[data-id="B"] { border-left-color: #2a78d6; }
+.scenario-card[data-id="C"] { border-left-color: #1baf7a; }
+.scenario-card[data-id="D"] { border-left-color: #eda100; }
+
+.scenario-card .label {
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--ink-muted);
+  margin-bottom: 4px;
+}
+
+.scenario-card .name {
+  font-family: var(--serif);
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--ink);
+  margin-bottom: 8px;
+}
+
+.scenario-card p {
+  font-size: 13px;
+  color: var(--ink-soft);
+  margin: 0;
+  line-height: 1.55;
+}
+
+/* RISK MATRIX */
+.risk-matrix {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0;
+  margin: 24px 0;
+  border: 1px solid var(--rule);
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+.risk-cell {
+  padding: 20px 22px;
+  border-bottom: 1px solid var(--rule);
+}
+
+.risk-cell:nth-child(odd) { border-right: 1px solid var(--rule); }
+.risk-cell:nth-last-child(-n+2) { border-bottom: none; }
+
+.risk-cell h4 {
+  margin: 0 0 8px;
+  font-family: var(--serif);
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--ink);
+}
+
+.risk-cell p { font-size: 13px; margin: 0; }
+
+.risk-header {
+  background: var(--ink);
+  color: white;
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  padding: 10px 22px;
+  border-bottom: 1px solid var(--ink);
+}
+
+/* FOOTNOTE / SOURCES */
+.sources {
+  margin: 48px 0 0;
+  padding: 32px 0;
+  border-top: 1px solid var(--rule);
+  font-size: 13px;
+  color: var(--ink-muted);
+}
+
+.sources ol {
+  padding-left: 20px;
+  margin: 12px 0;
+}
+
+.sources li {
+  margin: 6px 0;
+  line-height: 1.55;
+}
+
+.sources code {
+  font-family: var(--mono);
+  font-size: 12px;
+  background: var(--rule-soft);
+  padding: 2px 6px;
+  border-radius: 3px;
+  color: var(--ink);
+}
+
+/* SIGNATURE BLOCK */
+.signature {
+  margin-top: 48px;
+  padding-top: 24px;
+  border-top: 2px solid var(--ink);
+  font-family: var(--serif);
+  font-style: italic;
+  font-size: 16px;
+  color: var(--ink);
+}
+
+/* PRINT */
+@media print {
+  body { background: white; }
+  .layout { display: block; padding: 0; }
+  nav.toc { display: none; }
+  main { max-width: none; }
+  h2 { page-break-after: avoid; }
+  .chart-block, .table-wrap, .proscons, .risk-matrix { page-break-inside: avoid; }
+}
+
+/* RESPONSIVE */
+@media (max-width: 900px) {
+  .layout { grid-template-columns: 1fr; gap: 24px; padding: 32px 20px; }
+  nav.toc { position: relative; top: 0; max-height: none; }
+  .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+  .proscons, .scenario-grid, .risk-matrix { grid-template-columns: 1fr; }
+  h1 { font-size: 36px; }
+}
+</style>
+</head>
+<body>
+
+<div class="layout">
+
+<nav class="toc">
+  <span class="nav-label">Contents</span>
+  <a href="#summary">Executive Summary</a>
+  <a href="#background">Background</a>
+  <a href="#scenarios">Four Scenarios</a>
+  <a href="#accumulation">Accumulation Phase</a>
+  <a href="#retirement">Retirement Income</a>
+  <a href="#lifetime">Lifetime Value</a>
+  <a href="#surplus">Pension Surplus</a>
+  <a href="#early">Early Separation</a>
+  <a href="#participation">Participation Reality</a>
+  <a href="#proscons">Pros and Cons</a>
+  <a href="#conclusion">Conclusion</a>
+  <a href="#risk">Risk Allocation</a>
+  <a href="#sources">Sources and Method</a>
+</nav>
+
+<main>
+
+<header class="report-header">
+  <span class="eyebrow">Comparative Retirement Analysis · 2026</span>
+  <h1>The Pension and the Portfolio</h1>
+  <p class="lede">A data-driven comparison of the legacy High-3 retirement system and the Blended Retirement System, modeling four contributor behaviors across three career lengths to clarify what each service member actually walks away with.</p>
+  <div class="meta">Prepared June 2026 · Base year 2026 pay tables · Real returns at 7% · 4% safe withdrawal rate</div>
+</header>
+
+<section id="summary">
+<h2>Executive Summary</h2>
+
+<p>The 2018 transition from the High-3 retirement system to the Blended Retirement System (BRS) represented the most significant change to military retirement in nearly seventy years. The reform reduced the pension multiplier from 2.5% to 2.0% per year of service and introduced a government-matched Thrift Savings Plan contribution worth up to 5% of base pay. Marketing materials at the time emphasized choice, portability, and modernization. The actual financial implications were more complex.</p>
+
+<p>This report models four scenarios across three career lengths to answer one question: who comes out ahead, by how much, and under what behavioral conditions?</p>
+
+<div class="kpi-grid">
+  <div class="kpi">
+    <div class="kpi-label">Scenario A</div>
+    <div class="kpi-value">$2,640</div>
+    <div class="kpi-sublabel">High-3 retiree, no investing</div>
+  </div>
+  <div class="kpi">
+    <div class="kpi-label">Scenario B</div>
+    <div class="kpi-value">$3,936</div>
+    <div class="kpi-sublabel">High-3 + 5% self-invested</div>
+  </div>
+  <div class="kpi featured">
+    <div class="kpi-label">Scenario C</div>
+    <div class="kpi-value">$4,590</div>
+    <div class="kpi-sublabel">BRS full 5% match</div>
+  </div>
+  <div class="kpi">
+    <div class="kpi-label">Scenario D</div>
+    <div class="kpi-value">$3,841</div>
+    <div class="kpi-sublabel">BRS partial 3%</div>
+  </div>
+</div>
+<p style="font-size: 12px; color: var(--ink-muted); margin-top: -12px; text-align: center;">Total monthly retirement income at age 60 and beyond, in 2026 dollars, for an E-6 retiring at 20 years with 12 years time-in-grade.</p>
+
+<div class="thesis">
+<p class="lede">BRS is better for the 80% of service members who never reach 20 years. The legacy system is better for the disciplined career retiree, especially one who self-invested and also reinvests the pension surplus during the gap years. BRS with the full match is the best long-term outcome among the four core scenarios but is surpassed by the fully optimized High-3 retiree (B+) who treats the $528 monthly pension advantage as forced savings. The 15% of BRS members who fail to capture the full match end up slightly worse off than legacy High-3 retirees who saved nothing.</p>
+</div>
+
+<h4>Key Findings</h4>
+<ul style="margin: 8px 0 16px 20px; color: var(--ink-soft);">
+  <li style="margin: 6px 0;">For a 20-year retiree, the four scenarios produce monthly retirement incomes between $2,640 and $4,590, a 74% spread driven almost entirely by contribution behavior.</li>
+  <li style="margin: 6px 0;">For early separators at 10 or 15 years, BRS produces meaningful retirement assets (between $309K and $620K at age 60), while legacy High-3 produces zero unless the member self-invested.</li>
+  <li style="margin: 6px 0;">High-3 retirees receive $120,384 more in cumulative pension income than BRS retirees over the 19 years between retirement and the start of BRS investment draws. This pre-draw advantage is rarely surfaced in BRS marketing and changes the lifetime crossover math substantially.</li>
+  <li style="margin: 6px 0;">A High-3 retiree who reinvests the $528 monthly pension surplus into a dedicated investment account from age 40 to 60 (Scenario B+) ends with $4,802 in monthly income at age 60+, the highest of any scenario modeled, and $1.27 million in cumulative lifetime income through age 70.</li>
+  <li style="margin: 6px 0;">The High-3 retiree who self-invests 5% of base pay is competitive with BRS at all career lengths and surpasses BRS partial contributors at 20 years.</li>
+  <li style="margin: 6px 0;">Lifetime cumulative income through age 70 ranges from $951K (Scenario A) to $1.107M (Scenario B), with BRS full match scenario C catching the leaders in the early 70s.</li>
+  <li style="margin: 6px 0;">Auto-enrollment at 5% raised the BRS full-match capture rate from 69% to 84.9% between 2022 and 2024, a behavioral economics success story that nonetheless leaves 15% of the force under-saving.</li>
+</ul>
+</section>
+
+<section id="background">
+<h2>Background: Why BRS Exists</h2>
+
+<p>The legacy High-3 retirement system, in effect since 1980, operated on a cliff-vesting principle. A service member who completed 20 years of active service received a defined-benefit pension equal to 2.5% of the average of their highest 36 months of base pay, multiplied by years served. A member who separated at 19 years and 11 months received nothing. There was no defined contribution component, no government match, no portable retirement asset.</p>
+
+<p>Department of Defense analysis throughout the 2000s and early 2010s repeatedly highlighted a structural problem: roughly 80% of service members never reached the 20-year mark. For that vast majority, the retirement system delivered no value at all on the pension side. They left service with whatever they had personally saved, which according to pre-BRS Thrift Savings Plan participation data was typically nothing. Less than half of legacy members contributed to the TSP at any rate, and the legacy system provided no matching dollars even for those who did.</p>
+
+<p>The 2016 National Defense Authorization Act authorized the Blended Retirement System, effective January 1, 2018. The reform made three substantive changes:</p>
+
+<ol style="margin: 16px 0 16px 24px; color: var(--ink-soft);">
+  <li style="margin: 8px 0;">Reduced the pension multiplier from 2.5% to 2.0% per year of service.</li>
+  <li style="margin: 8px 0;">Introduced an automatic 1% government contribution to the TSP plus a 4% match on member contributions, totaling up to 5% of base pay.</li>
+  <li style="margin: 8px 0;">Added a mid-career continuation pay bonus and offered an optional lump-sum election at retirement.</li>
+</ol>
+
+<p>The reform's design intent was clear: spread less value across more members. The career retiree would see a modest pension cut. The early separator would, for the first time, walk away with a real retirement asset. Whether the math actually worked out that way for any given individual depended heavily on contribution behavior.</p>
+</section>
+
+<section id="scenarios">
+<h2>The Four Scenarios</h2>
+
+<p>To make a meaningful comparison, this analysis models four behavioral profiles across the same career arc: an enlisted member who joins at age 20, promotes to E-6 at year 8, and either separates early or retires after 20 years with 12 years time-in-grade. All four scenarios use identical base pay schedules. The differences are entirely in retirement system and contribution behavior.</p>
+
+<div class="scenario-grid">
+  <div class="scenario-card" data-id="A">
+    <div class="label">Scenario A</div>
+    <div class="name">High-3, no investing</div>
+    <p>Legacy retirement system. Member contributes nothing to TSP. Walks away with pension only, no investment account. Represents the typical pre-BRS service member.</p>
+  </div>
+  <div class="scenario-card" data-id="B">
+    <div class="label">Scenario B</div>
+    <div class="name">High-3, self-invested 5%</div>
+    <p>Legacy retirement system. Member contributes 5% of base pay to a personal Roth IRA or comparable account. No government match. Represents the disciplined legacy investor.</p>
+  </div>
+  <div class="scenario-card" data-id="C">
+    <div class="label">Scenario C</div>
+    <div class="name">BRS, full 5% match</div>
+    <p>Blended Retirement System. Member contributes 5% of base pay, capturing the full government match (1% auto plus 4% match). Represents the 84.9% who hit the full-match threshold.</p>
+  </div>
+  <div class="scenario-card" data-id="D">
+    <div class="label">Scenario D</div>
+    <div class="name">BRS, partial 3%</div>
+    <p>Blended Retirement System. Member contributes only 3% of base pay, capturing 4% in government contributions (1% auto plus 3% dollar-for-dollar). Represents the under-contributing minority.</p>
+  </div>
+</div>
+
+<h4>Pay Schedule Reference</h4>
+<p>All scenarios use 2026 DFAS base pay tables. The same enlisted pay scale applies to all six services. Annual base pay walks from approximately $28,800 in year 1 to $63,480 in year 20, with average career base pay near $52,000. The high-3 average (last 36 months of base pay) is $63,360 annually.</p>
+
+<div class="table-wrap">
+<table>
+<thead>
+<tr><th>Rank</th><th>Typical TIS</th><th class="num">Monthly base pay</th><th class="num">5% monthly</th><th class="num">5% annual</th></tr>
+</thead>
+<tbody>
+<tr><td>E-1</td><td>4 mo to under 2 years</td><td class="num">$2,407</td><td class="num">$120</td><td class="num">$1,444</td></tr>
+<tr><td>E-2</td><td>under 2 years</td><td class="num">$2,698</td><td class="num">$135</td><td class="num">$1,619</td></tr>
+<tr><td>E-3</td><td>under 2 years</td><td class="num">$2,837</td><td class="num">$142</td><td class="num">$1,702</td></tr>
+<tr><td>E-4</td><td>over 2 years</td><td class="num">$3,303</td><td class="num">$165</td><td class="num">$1,982</td></tr>
+<tr><td>E-6</td><td>over 18 to 20</td><td class="num">$5,290</td><td class="num">$264</td><td class="num">$3,174</td></tr>
+</tbody>
+</table>
+</div>
+</section>
+
+<section id="accumulation">
+<h2>Accumulation Phase: Years 0 to 20</h2>
+
+<p>The accumulation phase compounds each year's contributions at 7% real annual return. Scenario A contributes nothing and stays at zero throughout. Scenarios B, C, and D diverge based on contribution rate. By year 20, the BRS full-match member has accumulated nearly double the legacy self-investor's balance, despite both contributing 5% of base pay personally. The difference is the 5% government match.</p>
+
+<div class="chart-block">
+  <div class="chart-title">Investment account balance, year 0 to year 20</div>
+  <div class="chart-subtitle">Real dollars, 7% annual return compounded</div>
+  <div class="chart-legend">
+    <span><span class="legend-line" style="border-top-color: #898781; border-top-style: dashed;"></span>A: High-3, no investing</span>
+    <span><span class="legend-line" style="border-top-color: #2a78d6;"></span>B: High-3 + 5% self</span>
+    <span><span class="legend-line" style="border-top-color: #1baf7a;"></span>C: BRS full 5%</span>
+    <span><span class="legend-line" style="border-top-color: #eda100; border-top-style: dashed;"></span>D: BRS partial 3%</span>
+  </div>
+  <div class="chart-container"><canvas id="chart-accum" role="img" aria-label="Line chart of investment balance from year 0 to 20"></canvas></div>
+  <div class="chart-note">Year 1-2 BRS contributions reflect the 1% automatic only; full match begins at year 3.</div>
+</div>
+
+<h4>End-of-Career Balances at Age 40</h4>
+<div class="table-wrap">
+<table>
+<thead>
+<tr><th>Scenario</th><th class="num">Member contributions</th><th class="num">Government contributions</th><th class="num">Investment growth</th><th class="num">Balance at year 20</th></tr>
+</thead>
+<tbody>
+<tr><td>A: High-3, no investing</td><td class="num">$0</td><td class="num">$0</td><td class="num">$0</td><td class="num">$0</td></tr>
+<tr><td>B: High-3 + 5% self</td><td class="num">$52,300</td><td class="num">$0</td><td class="num">$48,200</td><td class="num">$100,452</td></tr>
+<tr class="totals"><td>C: BRS full 5%</td><td class="num">$52,300</td><td class="num">$48,400</td><td class="num">$91,400</td><td class="num">$192,134</td></tr>
+<tr><td>D: BRS partial 3%</td><td class="num">$31,400</td><td class="num">$38,700</td><td class="num">$63,900</td><td class="num">$134,055</td></tr>
+</tbody>
+</table>
+</div>
+</section>
+
+<section id="retirement">
+<h2>Retirement Income Phase: Age 40 to 70</h2>
+
+<p>At year 20 (age 40), retired members begin receiving monthly pension payments immediately. The BRS pension is smaller than the High-3 pension because of the reduced multiplier: 40% of high-3 average pay versus 50%. The TSP balance continues to grow untouched until age 59½, when penalty-free withdrawals become available. At age 60, the analysis assumes a 4% safe withdrawal rate begins, treated as constant real monthly income going forward.</p>
+
+<div class="chart-block">
+  <div class="chart-title">Total monthly retirement income, age 40 to 70</div>
+  <div class="chart-subtitle">Pension plus investment draw (real 2026 dollars)</div>
+  <div class="chart-legend">
+    <span><span class="legend-line" style="border-top-color: #898781; border-top-style: dashed;"></span>A: High-3, no investing</span>
+    <span><span class="legend-line" style="border-top-color: #2a78d6;"></span>B: High-3 + 5% self</span>
+    <span><span class="legend-line" style="border-top-color: #1baf7a;"></span>C: BRS full 5%</span>
+    <span><span class="legend-line" style="border-top-color: #eda100; border-top-style: dashed;"></span>D: BRS partial 3%</span>
+  </div>
+  <div class="chart-container"><canvas id="chart-income" role="img" aria-label="Line chart of monthly retirement income from age 40 to 70"></canvas></div>
+  <div class="chart-note">Step at age 60 reflects the start of investment draws. Pension is constant throughout in real terms.</div>
+</div>
+
+<p>The chart reveals two distinct phases. From age 40 to 59, only the pension is paid out. High-3 retirees receive $2,640 per month; BRS retirees receive $2,112. The legacy system leads by $528 monthly during this period because of the higher pension multiplier.</p>
+
+<div class="thesis">
+<p class="lede">That $528 monthly pension gap compounds into real money. Over the 19 years between retirement and the start of BRS investment draws at age 60, High-3 retirees collect $120,384 more in pension income than BRS retirees ($528 × 12 × 19).</p>
+<p style="font-size: 14px; margin-top: 12px; color: var(--ink-soft);">This is cash already in hand by age 59. Any narrative that says "BRS eventually wins" must account for the head start that High-3 retirees have already spent, saved, or invested during those two decades. For a BRS member to catch up, their TSP draws after age 60 must not only match the High-3 pension, they must also recover the $120,384 cumulative lead that the legacy retiree already banked.</p>
+</div>
+
+<p>At age 60, investment draws begin and the ranking flips. The BRS full-match retiree (C) jumps to $4,590 per month, ahead of all alternatives. The legacy self-investor (B) reaches $3,936. The BRS partial contributor (D) lands at $3,841. The legacy non-investor (A) stays at $2,640 indefinitely. The system that pays less up front pays more in the long run, provided the member captured the match.</p>
+
+<h4>Cumulative Pension Income, Year 20 to Year 39</h4>
+<div class="table-wrap">
+<table>
+<thead>
+<tr><th>System</th><th class="num">Monthly pension</th><th class="num">Annual pension</th><th class="num">19-year total</th></tr>
+</thead>
+<tbody>
+<tr class="totals"><td>High-3 (A, B)</td><td class="num">$2,640</td><td class="num">$31,680</td><td class="num">$601,920</td></tr>
+<tr><td>BRS (C, D)</td><td class="num">$2,112</td><td class="num">$25,344</td><td class="num">$481,536</td></tr>
+<tr><td>Difference (High-3 lead)</td><td class="num">$528</td><td class="num">$6,336</td><td class="num">$120,384</td></tr>
+</tbody>
+</table>
+</div>
+<p style="font-size: 13px; color: var(--ink-muted); margin-top: -8px;">If the High-3 retiree invests that $528 monthly difference at 7% real return over the same 19-year window, the difference grows from $120,384 in pure pension dollars to approximately $238,000 by the time BRS investment draws begin. The cumulative pension advantage is not just a sum of monthly checks; it is an opportunity for the High-3 retiree to build an additional investment cushion that BRS retirees do not have.</p>
+</section>
+
+<section id="lifetime">
+<h2>Lifetime Value Comparison</h2>
+
+<p>Cumulative income received from age 40 onward shows when each scenario crosses the others. The High-3 lines lead through the 50s because of the larger immediate pension. By age 59, just before BRS investment draws begin, High-3 retirees have collected $120,384 more in cumulative pension income than BRS retirees. After investment draws begin at age 60, the BRS full-match line accelerates and begins closing the gap. By age 70, scenarios B and C are nearly tied, and scenario C is on track to surpass B in the early 70s.</p>
+
+<p>The key insight: BRS does not "catch up" by simply matching High-3 monthly income at age 60. It must out-earn High-3 by enough to recover the $120,384 head start. This is why the cumulative crossover happens roughly 12 to 15 years after retirement, not immediately when investment draws begin.</p>
+
+<div class="chart-block">
+  <div class="chart-title">Cumulative retirement income, age 40 to 70</div>
+  <div class="chart-subtitle">Running total of all retirement dollars received</div>
+  <div class="chart-legend">
+    <span><span class="legend-line" style="border-top-color: #898781; border-top-style: dashed;"></span>A: High-3, no investing</span>
+    <span><span class="legend-line" style="border-top-color: #2a78d6;"></span>B: High-3 + 5% self</span>
+    <span><span class="legend-line" style="border-top-color: #1baf7a;"></span>C: BRS full 5%</span>
+    <span><span class="legend-line" style="border-top-color: #eda100; border-top-style: dashed;"></span>D: BRS partial 3%</span>
+  </div>
+  <div class="chart-container"><canvas id="chart-cumulative" role="img" aria-label="Line chart of cumulative retirement income from age 40 to 70"></canvas></div>
+  <div class="chart-note">Crossover behavior accelerates with longer life expectancy. Beyond age 75, BRS full match surpasses all alternatives.</div>
+</div>
+
+<h4>Total Lifetime Income by Age 70</h4>
+<div class="table-wrap">
+<table>
+<thead>
+<tr><th>Scenario</th><th class="num">Years 40-59 (pension only)</th><th class="num">Years 60-70 (with draws)</th><th class="num">Total through age 70</th></tr>
+</thead>
+<tbody>
+<tr><td>A: High-3, no investing</td><td class="num">$633,600</td><td class="num">$348,480</td><td class="num">$982,080</td></tr>
+<tr class="totals"><td>B: High-3 + 5% self</td><td class="num">$633,600</td><td class="num">$519,552</td><td class="num">$1,153,152</td></tr>
+<tr><td>C: BRS full 5%</td><td class="num">$506,880</td><td class="num">$605,880</td><td class="num">$1,112,760</td></tr>
+<tr><td>D: BRS partial 3%</td><td class="num">$506,880</td><td class="num">$507,012</td><td class="num">$1,013,892</td></tr>
+</tbody>
+</table>
+</div>
+
+<p>For a member living to age 70, the legacy self-investor (B) tops the ranking. The BRS full-match retiree (C) is a close second. For longer life expectancies, the rankings change. By age 80, BRS full match passes legacy self-invested. By age 90, the gap is meaningful.</p>
+</section>
+
+<section id="surplus">
+<h2>The Disciplined High-3 Retiree: Investing the Pension Surplus</h2>
+
+<p>The analysis so far treats the $528 monthly pension advantage as either consumed cash or implicitly invested at the same 7% real return alongside other assets. But the most disciplined High-3 retiree can do something more deliberate: treat the surplus as a forced savings stream. They live on $2,112 monthly from the pension (matching what a BRS retiree would receive) and route the $528 difference into a dedicated investment account during years 40 through 59. At age 60, that account becomes a third income source on top of the pension and any career-era investments.</p>
+
+<p>This produces two enhanced scenarios:</p>
+
+<div class="scenario-grid">
+  <div class="scenario-card" data-id="A">
+    <div class="label">Scenario A+</div>
+    <div class="name">High-3, surplus invested</div>
+    <p>Legacy retiree who did not invest during the career, but disciplines themselves to invest the $528 monthly pension surplus from age 40 to 60. Account grows to $259,747 at age 60.</p>
+  </div>
+  <div class="scenario-card" data-id="B">
+    <div class="label">Scenario B+</div>
+    <div class="name">High-3, fully optimized</div>
+    <p>Legacy retiree who invested 5% during the career AND invests the $528 pension surplus from age 40 to 60. Combined investment accounts reach $648,463 at age 60.</p>
+  </div>
+</div>
+
+<h4>The Math</h4>
+<div class="table-wrap">
+<table>
+<thead>
+<tr><th>Component</th><th class="num">Value</th></tr>
+</thead>
+<tbody>
+<tr><td>Monthly surplus invested (age 40 to 59)</td><td class="num">$528</td></tr>
+<tr><td>Annual surplus contribution</td><td class="num">$6,336</td></tr>
+<tr><td>Investment window</td><td class="num">20 years</td></tr>
+<tr><td>Total contributed</td><td class="num">$126,720</td></tr>
+<tr class="totals"><td>Account value at age 60 (7% real return)</td><td class="num">$259,747</td></tr>
+<tr><td>Monthly draw at 4% safe withdrawal</td><td class="num">$866</td></tr>
+</tbody>
+</table>
+</div>
+
+<div class="chart-block">
+  <div class="chart-title">Monthly retirement income at age 60+, all six scenarios</div>
+  <div class="chart-subtitle">Pension plus 4% safe withdrawal from all investment accounts (real 2026 dollars)</div>
+  <div class="chart-legend">
+    <span><span class="legend-swatch" style="background: #898781;"></span>A: High-3, no investing</span>
+    <span><span class="legend-swatch" style="background: #5C5B59;"></span>A+: High-3, surplus invested</span>
+    <span><span class="legend-swatch" style="background: #2a78d6;"></span>B: High-3 + 5% self</span>
+    <span><span class="legend-swatch" style="background: #4A3AA7;"></span>B+: High-3, fully optimized</span>
+    <span><span class="legend-swatch" style="background: #1baf7a;"></span>C: BRS full 5%</span>
+    <span><span class="legend-swatch" style="background: #eda100;"></span>D: BRS partial 3%</span>
+  </div>
+  <div class="chart-container" style="height: 360px;"><canvas id="chart-six-monthly" role="img" aria-label="Bar chart comparing monthly retirement income at age 60 across all six scenarios. B+ leads at 4802 dollars, followed by C at 4590, B at 3936, D at 3841, A+ at 3506, and A at 2640."></canvas></div>
+</div>
+
+<div class="chart-block">
+  <div class="chart-title">Cumulative lifetime income through age 70, all six scenarios</div>
+  <div class="chart-subtitle">Total dollars received from retirement at age 40 through age 70</div>
+  <div class="chart-legend">
+    <span><span class="legend-swatch" style="background: #898781;"></span>A: High-3, no investing</span>
+    <span><span class="legend-swatch" style="background: #5C5B59;"></span>A+: High-3, surplus invested</span>
+    <span><span class="legend-swatch" style="background: #2a78d6;"></span>B: High-3 + 5% self</span>
+    <span><span class="legend-swatch" style="background: #4A3AA7;"></span>B+: High-3, fully optimized</span>
+    <span><span class="legend-swatch" style="background: #1baf7a;"></span>C: BRS full 5%</span>
+    <span><span class="legend-swatch" style="background: #eda100;"></span>D: BRS partial 3%</span>
+  </div>
+  <div class="chart-container" style="height: 360px;"><canvas id="chart-six-cumulative" role="img" aria-label="Bar chart comparing cumulative lifetime income through age 70 across all six scenarios. B+ leads at 1.27 million dollars."></canvas></div>
+</div>
+
+<h4>Updated Rankings</h4>
+<div class="table-wrap">
+<table>
+<thead>
+<tr><th>Rank</th><th>Scenario</th><th class="num">Monthly income age 60+</th><th class="num">Lifetime through age 70</th></tr>
+</thead>
+<tbody>
+<tr class="totals"><td>1</td><td>B+: High-3, fully optimized</td><td class="num">$4,802</td><td class="num">$1,267,464</td></tr>
+<tr><td>2</td><td>C: BRS full 5%</td><td class="num">$4,590</td><td class="num">$1,112,760</td></tr>
+<tr><td>3</td><td>B: High-3 + 5% self</td><td class="num">$3,936</td><td class="num">$1,153,152</td></tr>
+<tr><td>4</td><td>D: BRS partial 3%</td><td class="num">$3,841</td><td class="num">$1,013,892</td></tr>
+<tr><td>5</td><td>A+: High-3, surplus invested</td><td class="num">$3,506</td><td class="num">$1,096,392</td></tr>
+<tr><td>6</td><td>A: High-3, no investing</td><td class="num">$2,640</td><td class="num">$982,080</td></tr>
+</tbody>
+</table>
+</div>
+
+<div class="thesis">
+<p class="lede">The fully optimized High-3 retiree (B+) is the strongest scenario in the entire analysis. Monthly income at age 60+ reaches $4,802, beating BRS full match by $212/month. Lifetime cumulative income through age 70 reaches $1.27 million, ahead of every other scenario by at least $114,000.</p>
+<p style="font-size: 14px; margin-top: 12px; color: var(--ink-soft);">The strategy is not exotic. It requires the retiree to recognize that the $528 monthly pension surplus is structurally equivalent to the government match a BRS member receives. Both are extra dollars beyond the BRS baseline. The difference is that BRS forces those dollars into a TSP account through automation; High-3 hands them to the retiree in cash and trusts them to do the right thing. The disciplined retiree who does treats the pension surplus exactly as if it were a delayed government match.</p>
+</div>
+
+<p>A second observation: Scenario A+ (no career investing, only post-retirement surplus investing) ends up with a higher lifetime total than Scenario D (BRS partial contributor). This is striking. A High-3 retiree who saved nothing during the career and started disciplined investing only at retirement still beats the BRS member who under-contributed throughout the career. The post-retirement runway is shorter (20 years vs. 40 years), but the contributions are larger and the pension provides immediate income stability that supports the saving behavior.</p>
+
+<p>The implication for the overall comparison is significant. The argument for BRS has always rested on auto-enrollment overcoming behavioral inertia. That argument holds for the median service member. But for the most disciplined retiree, High-3 remains the structurally superior system. Anyone who could have executed the B+ strategy under High-3 would have outperformed every BRS outcome.</p>
+</section>
+
+<section id="early">
+<h2>Early Separation: The 80% Question</h2>
+
+<p>Roughly four out of every five service members leave the military before completing 20 years. For that majority, the retirement comparison looks very different. Neither system pays a pension before 20 years of active service. The only retirement asset that exists is whatever was contributed to investments.</p>
+
+<div class="chart-block">
+  <div class="chart-title">Investment balance at age 60, by exit timing</div>
+  <div class="chart-subtitle">Contributions stop at departure. Balance compounds at 7% real until age 60.</div>
+  <div class="chart-legend">
+    <span><span class="legend-swatch" style="background: #898781;"></span>A: High-3, no investing</span>
+    <span><span class="legend-swatch" style="background: #2a78d6;"></span>B: High-3 + 5% self</span>
+    <span><span class="legend-swatch" style="background: #1baf7a;"></span>C: BRS full 5%</span>
+    <span><span class="legend-swatch" style="background: #eda100;"></span>D: BRS partial 3%</span>
+  </div>
+  <div class="chart-container"><canvas id="chart-balance" role="img" aria-label="Grouped bar chart of investment balance at age 60"></canvas></div>
+</div>
+
+<div class="chart-block">
+  <div class="chart-title">Total monthly income at age 60+, by exit timing</div>
+  <div class="chart-subtitle">Pension (only at 20-year exit) plus 4% safe withdrawal from investments</div>
+  <div class="chart-legend">
+    <span><span class="legend-swatch" style="background: #898781;"></span>A: High-3, no investing</span>
+    <span><span class="legend-swatch" style="background: #2a78d6;"></span>B: High-3 + 5% self</span>
+    <span><span class="legend-swatch" style="background: #1baf7a;"></span>C: BRS full 5%</span>
+    <span><span class="legend-swatch" style="background: #eda100;"></span>D: BRS partial 3%</span>
+  </div>
+  <div class="chart-container"><canvas id="chart-monthly" role="img" aria-label="Grouped bar chart of monthly retirement income at age 60"></canvas></div>
+</div>
+
+<p>For 10-year and 15-year exits, the legacy non-investor (A) ends with zero retirement assets. The legacy self-investor (B) builds a meaningful account. The BRS full-match member (C) ends up with roughly twice what the legacy self-investor has, because of the match. Even the BRS partial contributor (D) accumulates more than the legacy 5% self-investor at the same exit timing.</p>
+
+<div class="chart-block">
+  <div class="chart-title">BRS full-match trajectory by exit timing</div>
+  <div class="chart-subtitle">Scenario C only. Account balance from age 20 to 60.</div>
+  <div class="chart-legend">
+    <span><span class="legend-line" style="border-top-color: #1baf7a; border-top-style: dashed;"></span>Leave at 10 years</span>
+    <span><span class="legend-line" style="border-top-color: #1baf7a;"></span>Leave at 15 years</span>
+    <span><span class="legend-line" style="border-top-color: #1baf7a; border-top-width: 3px;"></span>Retire at 20 years</span>
+  </div>
+  <div class="chart-container"><canvas id="chart-trajectory" role="img" aria-label="Line chart of BRS full-match account growth across three exit timings"></canvas></div>
+  <div class="chart-note">Contributions stop at exit year, then balance compounds untouched to age 60.</div>
+</div>
+
+<p>The trajectory chart isolates the opportunity cost of leaving early. Leaving at 10 years instead of 20 cuts the age-60 balance by 42%, from $743,000 to $431,000. The shorter the contribution window, the less time for compounding to do its work. But even at the worst case, a BRS member who served just 10 years and then disappeared from active duty walks into traditional retirement with $431,000. Under legacy High-3, that same member would have nothing.</p>
+</section>
+
+<section id="participation">
+<h2>Participation Reality: Who Actually Captures the Match</h2>
+
+<p>The Federal Retirement Thrift Investment Board reports that 84.9% of active-duty BRS participants now contribute at least 5% of base pay and receive the full government match. This figure climbed from 69% in 2022 after the auto-enrollment default was raised from 3% to 5% in October 2020. By the standards of voluntary retirement plan participation, this is a major success: civilian 401(k) plans typically see full-match capture rates well below this level.</p>
+
+<div class="kpi-grid" style="grid-template-columns: repeat(3, 1fr);">
+  <div class="kpi">
+    <div class="kpi-label">2022 baseline</div>
+    <div class="kpi-value">69%</div>
+    <div class="kpi-sublabel">BRS members capturing full match</div>
+  </div>
+  <div class="kpi featured">
+    <div class="kpi-label">2024 current</div>
+    <div class="kpi-value">84.9%</div>
+    <div class="kpi-sublabel">BRS members capturing full match</div>
+  </div>
+  <div class="kpi">
+    <div class="kpi-label">Legacy era</div>
+    <div class="kpi-value">&lt; 50%</div>
+    <div class="kpi-sublabel">Pre-BRS TSP participation at any rate</div>
+  </div>
+</div>
+
+<p>The remaining 15% of BRS members who do not capture the full match represent the population most likely to be financially stressed: junior enlisted with dependents, members with high housing-cost duty stations, members carrying significant debt, or members managing financial emergencies. For this group, BRS produces a slow-motion loss. They accepted the smaller pension and they're not claiming the offsetting match. The 3% partial contribution scenario in this analysis represents a realistic profile for this group.</p>
+
+<p>Auto-enrollment is the structural feature doing the heavy lifting. Members must actively opt out or reduce contributions to fall short of the full match. Under the legacy system, they had to actively opt in to contribute at all. The behavioral economics shift moved participation from sub-50% to 85% in roughly five years.</p>
+</section>
+
+<section id="proscons">
+<h2>Pros and Cons by System</h2>
+
+<h3>High-3 Legacy System</h3>
+<div class="proscons">
+  <div class="proscons-card pros">
+    <h4>Strengths</h4>
+    <ul>
+      <li>Larger pension multiplier (2.5%) produces 25% higher monthly income for life</li>
+      <li>Guaranteed defined benefit removes investment risk entirely</li>
+      <li>COLA-adjusted income protects against inflation</li>
+      <li>Paternalistic design: no behavior required to receive full benefit</li>
+      <li>Better outcome for 25 to 30 year career retirees</li>
+      <li>Pension payable immediately at 20 years with no age restriction</li>
+    </ul>
+  </div>
+  <div class="proscons-card cons">
+    <h4>Weaknesses</h4>
+    <ul>
+      <li>No portable retirement asset for early separators</li>
+      <li>20-year cliff vesting punishes 80% of force severely</li>
+      <li>No government match on TSP contributions</li>
+      <li>Closed system: no longer available to new accessions</li>
+      <li>Higher total cost to government per career retiree</li>
+      <li>Member must self-invest to build any wealth beyond pension</li>
+    </ul>
+  </div>
+</div>
+
+<h3>Blended Retirement System</h3>
+<div class="proscons">
+  <div class="proscons-card pros">
+    <h4>Strengths</h4>
+    <ul>
+      <li>Portable TSP account vested after two years of service</li>
+      <li>Up to 5% government match on member contributions</li>
+      <li>Real retirement asset for 80% who never reach 20 years</li>
+      <li>Auto-enrollment at 5% captures most members by default</li>
+      <li>Continuation pay bonus around year 12 adds liquidity</li>
+      <li>Optional lump-sum election provides flexibility at retirement</li>
+      <li>Better long-term outcome for full-match contributors past age 75</li>
+    </ul>
+  </div>
+  <div class="proscons-card cons">
+    <h4>Weaknesses</h4>
+    <ul>
+      <li>Reduced pension multiplier (2.0%) cuts immediate retirement income</li>
+      <li>Requires consistent contribution behavior to achieve full value</li>
+      <li>15% of members under-contribute and miss the match</li>
+      <li>TSP access before 59½ incurs 10% early withdrawal penalty</li>
+      <li>Investment risk transferred from government to individual</li>
+      <li>Lump-sum option uses unfavorable discount rate, often suboptimal</li>
+      <li>Junior enlisted with tight cash flow may struggle to contribute 5%</li>
+    </ul>
+  </div>
+</div>
+</section>
+
+<section id="conclusion">
+<h2>Conclusion: Why the Government Made the Switch</h2>
+
+<p>The Department of Defense did not switch to BRS to give service members a better retirement. It switched to BRS to redistribute retirement value across a wider population at a lower total cost.</p>
+
+<p>The legacy High-3 system was generous to a minority. A career retiree received an inflation-protected lifetime annuity that, valued as a private-market product, would cost roughly $700,000 to $900,000 to replicate at retirement. For someone who served 25 or 30 years, the pension was an extraordinary benefit. But it was binary. The 80% of service members who never reached 20 years got nothing, despite years of service, contribution to mission, and deferred personal compensation. From a fairness perspective, the system was indefensible. From a fiscal perspective, it was an expensive way to provide retirement security to a small fraction of the force.</p>
+
+<p>BRS addressed both concerns simultaneously. By reducing the pension multiplier from 2.5% to 2.0%, the government cut its pension liability per career retiree by roughly 20%. By adding a 5% TSP match, it created a real retirement asset for every service member, not just the career minority. The match cost is significant, but it accrues only to members who contribute, and the typical member contributes far less than the 4% maximum match because the match is calculated on base pay rather than total compensation. On net, BRS reduced the government's expected lifetime retirement obligation per service member, while broadening the pool of beneficiaries.</p>
+
+<p>The political case for BRS was equally clear. The DoD could credibly argue that 80% of service members would be better off under the new system. That argument was true on average. It was less true at the individual level, where it depended heavily on contribution discipline.</p>
+
+<p>For the career retiree, BRS is a modest reduction in lifetime value, mostly offset by TSP balance if the member captured the match. For the early separator, BRS is a substantial improvement. For the financially stressed member who cannot sustain 5% contributions, BRS is a quiet downgrade. The reform served the institution's interests in cost reduction and equity, and it served most service members' interests as well. It did not serve all of them.</p>
+
+<p>There is one additional finding worth noting in the policy frame. The fully optimized High-3 retiree (Scenario B+) outperforms every BRS outcome modeled in this analysis. A legacy member who invested 5% of base pay throughout the career and then reinvested the $528 monthly pension surplus from age 40 to 60 ends with $4,802 in monthly retirement income and $1.27 million in cumulative income through age 70. No BRS scenario reaches that level. This means the legacy system, used optimally, remained the structurally superior retirement system for the most disciplined individual. The reform's argument was never that BRS produced better outcomes for the optimal individual; it was that BRS produced better outcomes on average across the force, especially for the median and below-median member. That argument remains valid. But the policymakers chose a system that lowered the ceiling for the most disciplined retiree in exchange for raising the floor for everyone else. That is a defensible trade. It is not a trade that produced a better deal for every individual.</p>
+</section>
+
+<section id="risk">
+<h2>Risk Allocation: Who Bears What</h2>
+
+<p>The most consequential structural difference between the two systems is not the dollar amount; it is the allocation of risk. The legacy system placed nearly all retirement risk on the government. BRS shifted significant portions of that risk to the individual member.</p>
+
+<div class="risk-matrix">
+  <div class="risk-header">Risk Type</div>
+  <div class="risk-header">Bearer Under Each System</div>
+
+  <div class="risk-cell">
+    <h4>Investment risk</h4>
+    <p>Market returns determine retirement account balance.</p>
+  </div>
+  <div class="risk-cell">
+    <h4>High-3: None. BRS: Member.</h4>
+    <p>Legacy system has no investment component for the member. BRS makes a substantial portion of total retirement value dependent on market performance over a 40-year horizon.</p>
+  </div>
+
+  <div class="risk-cell">
+    <h4>Behavioral risk</h4>
+    <p>Outcome depends on member's saving and contribution discipline.</p>
+  </div>
+  <div class="risk-cell">
+    <h4>High-3: None. BRS: Member.</h4>
+    <p>Under legacy, the pension formula is automatic. Under BRS, members who do not contribute 5% or who cash out their TSP at separation lose substantial value.</p>
+  </div>
+
+  <div class="risk-cell">
+    <h4>Longevity risk</h4>
+    <p>Member outlives their retirement assets.</p>
+  </div>
+  <div class="risk-cell">
+    <h4>High-3: Government. BRS: Shared.</h4>
+    <p>Pension payments continue for life under both systems, but the smaller BRS pension means more of the member's retirement income comes from a finite TSP balance.</p>
+  </div>
+
+  <div class="risk-cell">
+    <h4>Inflation risk</h4>
+    <p>Real purchasing power of retirement income erodes over time.</p>
+  </div>
+  <div class="risk-cell">
+    <h4>High-3: Government. BRS: Shared.</h4>
+    <p>Both pensions receive COLA adjustments. TSP balances do not automatically index to inflation, so BRS investment income must be managed to preserve real value.</p>
+  </div>
+
+  <div class="risk-cell">
+    <h4>Career length risk</h4>
+    <p>Member separates before reaching pension vesting threshold.</p>
+  </div>
+  <div class="risk-cell">
+    <h4>High-3: Member. BRS: Reduced.</h4>
+    <p>Under legacy, separating at 19 years 11 months produced zero pension. Under BRS, the TSP account is fully vested after 2 years and provides a real asset for early separators.</p>
+  </div>
+
+  <div class="risk-cell">
+    <h4>Fiscal risk to government</h4>
+    <p>Total cost of retirement obligations to taxpayer.</p>
+  </div>
+  <div class="risk-cell">
+    <h4>High-3: Higher. BRS: Lower per member.</h4>
+    <p>BRS reduced expected per-member retirement cost. The trade was distributing smaller benefits to many rather than larger benefits to a minority.</p>
+  </div>
+</div>
+
+<p>The pattern is clear. BRS transferred investment and behavioral risk to the individual in exchange for reducing career length risk for the early separator. The career retiree pays for that risk transfer through a smaller guaranteed pension. The early separator benefits from it through a portable account. The government benefits from it through reduced total liability. The trade is rational for an institution managing aggregate cost across a large force. It is rational for the typical individual member. It is not optimal for every individual member.</p>
+</section>
+
+<section id="sources">
+<h2>Data Sources and Calculation Methodology</h2>
+
+<h4>Primary Data Sources</h4>
+<div class="sources">
+<ol>
+  <li><strong>Defense Finance and Accounting Service (DFAS)</strong> · 2026 Active Duty Military Pay Tables, effective January 1, 2026 · <code>dfas.mil/MilitaryMembers/payentitlements/Pay-Tables/</code></li>
+  <li><strong>Federal Retirement Thrift Investment Board (FRTIB)</strong> · TSP participation statistics and BRS contribution data reported January 2024 · <code>frtib.gov</code></li>
+  <li><strong>Military OneSource</strong> · BRS program description and TSP withdrawal rules · <code>militaryonesource.mil/resources/millife-guides/blended-retirement-system</code></li>
+  <li><strong>Thrift Savings Plan</strong> · Contribution types, matching rules, and BRS implementation guidance · <code>tsp.gov/making-contributions/contribution-types</code></li>
+  <li><strong>Army Benefits / Air Force Benefits Official Sites</strong> · BRS implementation details and continuation pay rules · <code>myarmybenefits.us.army.mil</code> and <code>myairforcebenefits.us.af.mil</code></li>
+  <li><strong>Federal News Network</strong> · Reporting on 2024 FRTIB BRS participation milestones (84.9% full-match capture rate, up from 69% in 2022)</li>
+  <li><strong>DoD militarypay.defense.gov</strong> · Official BRS fact sheets including defined contribution and continuation pay components</li>
+</ol>
+</div>
+
+<h4>Career Arc Assumptions</h4>
+<p>The modeled career is a single enlisted member who joins at age 20, promotes through enlisted ranks on a typical timeline, makes E-6 at year 8, and either separates at 10 or 15 years or retires at 20 years with 12 years time-in-grade. Annual base pay walks from $28,800 in year 1 to $63,480 in year 20, based on 2026 DFAS pay tables and standard promotion timing. Lifetime base pay earned over 20 years totals approximately $1.046 million. The high-3 average (last 36 months of base pay) is $63,360 annually.</p>
+
+<h4>Investment Return Assumption</h4>
+<p>All investment growth is modeled at 7% real annual return, the long-run historical average for the S&amp;P 500 after inflation. This corresponds closely to the TSP C Fund's historical performance. Using a real return means all dollar figures throughout the report are in 2026 purchasing power, comparable across the full analysis horizon. Nominal returns at roughly 10% annually would produce larger headline numbers but equivalent purchasing power.</p>
+
+<h4>Pension Calculations</h4>
+<p>High-3 pension: 2.5% × 20 years × $63,360 = $31,680 annually, or $2,640 monthly. BRS pension: 2.0% × 20 years × $63,360 = $25,344 annually, or $2,112 monthly. Both pensions begin immediately at retirement (year 20) and are assumed to maintain real purchasing power through COLA adjustments. No lump-sum election is modeled.</p>
+
+<h4>Contribution Rate Assumptions</h4>
+<p>Scenario A contributes 0% throughout. Scenario B contributes 5% of base pay to a personal investment account with no match. Scenario C contributes 5% of base pay with full BRS treatment: 1% automatic government contribution begins at 60 days of service, 4% match begins at year 3 (after the standard 2-year waiting period), for a steady-state 10% of base pay flowing into TSP. Scenario D contributes 3% of base pay, which captures 3% dollar-for-dollar match plus the 1% automatic, for a steady-state 7% of base pay. Continuation pay is excluded from all calculations due to variability across services and military occupational specialties.</p>
+
+<h4>Retirement Income Phase Methodology</h4>
+<p>From age 40 to 60, pensions are paid monthly and investment accounts grow at 7% real return untouched. At age 60, investment accounts begin drawing at a 4% safe withdrawal rate, calculated as 4% of the age-60 balance divided into 12 monthly payments. This rate is treated as constant in real terms through age 70, consistent with the original Trinity Study assumptions for a 30-year retirement horizon. Cumulative income totals are sums of all monthly payments received from age 40 onward.</p>
+
+<h4>Limitations</h4>
+<p>This analysis is a planning model, not a prediction. Actual outcomes will vary based on individual contribution behavior, promotion timing, market returns, life expectancy, tax treatment, and personal circumstances. The 4% safe withdrawal rate is a planning benchmark and not a guarantee. Tax considerations between Traditional and Roth TSP balances are not modeled; the analysis treats all balances as comparable in real after-tax terms. State income tax on military retirement varies by state and is not modeled. The model does not include disability compensation, survivor benefits, or other ancillary benefits that may apply to either system.</p>
+</section>
+
+<div class="signature">
+<p>Do the right thing for the right reason.</p>
+</div>
+
+</main>
+</div>
+
+<script>
+const colors = { A: '#898781', B: '#2a78d6', C: '#1baf7a', D: '#eda100' };
+const ink = '#0E1B2C';
+const inkMuted = '#5A5A55';
+const rule = '#D6D3C7';
+
+Chart.defaults.font.family = "'IBM Plex Sans', sans-serif";
+Chart.defaults.color = inkMuted;
+
+const accumulationData = {
+  years: [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20],
+  A: [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
+  B: [0,1440,3243,5279,7740,10474,13609,16916,20614,24842,29478,34472,39850,45638,51876,58552,65691,73302,81421,90062,99258],
+  C: [0,1728,3892,8013,12895,18395,24700,31413,38813,47351,56610,66467,77192,88673,101010,114170,128247,143266,159305,176376,194553],
+  D: [0,1152,2595,5511,9032,12972,17518,22364,27675,33874,40610,47782,55539,63818,72712,82201,92348,103182,114740,127049,140150]
+};
+
+const incomeAges = [];
+const incomeA = [], incomeB = [], incomeC = [], incomeD = [];
+for (let age = 40; age <= 70; age++) {
+  incomeAges.push('Age ' + age);
+  if (age < 60) { incomeA.push(2640); incomeB.push(2640); incomeC.push(2112); incomeD.push(2112); }
+  else { incomeA.push(2640); incomeB.push(3936); incomeC.push(4590); incomeD.push(3841); }
+}
+
+const cumAges = [];
+const cumA = [], cumB = [], cumC = [], cumD = [];
+let tA = 0, tB = 0, tC = 0, tD = 0;
+for (let age = 40; age <= 70; age++) {
+  cumAges.push('Age ' + age);
+  cumA.push(Math.round(tA)); cumB.push(Math.round(tB));
+  cumC.push(Math.round(tC)); cumD.push(Math.round(tD));
+  const mA = 2640;
+  const mB = age < 60 ? 2640 : 3936;
+  const mC = age < 60 ? 2112 : 4590;
+  const mD = age < 60 ? 2112 : 3841;
+  tA += mA * 12; tB += mB * 12; tC += mC * 12; tD += mD * 12;
+}
+
+const commonOpts = {
+  responsive: true,
+  maintainAspectRatio: false,
+  interaction: { mode: 'index', intersect: false },
+  layout: { padding: { top: 8, right: 24, bottom: 4, left: 12 } },
+  plugins: {
+    legend: { display: false },
+    tooltip: {
+      backgroundColor: '#FAFAF7',
+      titleColor: ink,
+      bodyColor: inkMuted,
+      borderColor: rule,
+      borderWidth: 1,
+      padding: 10,
+      callbacks: { label: (ctx) => ctx.dataset.label + ': $' + ctx.parsed.y.toLocaleString() }
+    }
+  },
+  scales: {
+    x: {
+      grid: { display: false },
+      ticks: { color: inkMuted, font: { size: 11 }, maxTicksLimit: 9 },
+      border: { color: rule }
+    },
+    y: {
+      grid: { color: rule, lineWidth: 0.5, drawBorder: false },
+      ticks: {
+        color: inkMuted,
+        font: { size: 11 },
+        callback: (v) => '$' + (v >= 1000 ? (v/1000).toFixed(0) + 'K' : v)
+      },
+      border: { display: false },
+      beginAtZero: true,
+      grace: '8%'
+    }
+  }
+};
+
+const lineStyle = (color, dash, width) => ({
+  borderColor: color, backgroundColor: color,
+  borderWidth: width || 2, pointRadius: 0, pointHoverRadius: 5,
+  tension: 0.15, borderDash: dash || []
+});
+
+// Chart 1: Accumulation
+new Chart(document.getElementById('chart-accum'), {
+  type: 'line',
+  data: {
+    labels: accumulationData.years.map(y => 'Yr ' + y),
+    datasets: [
+      { label: 'A: High-3, no investing', data: accumulationData.A, ...lineStyle(colors.A, [4,4]) },
+      { label: 'B: High-3 + 5% self', data: accumulationData.B, ...lineStyle(colors.B) },
+      { label: 'C: BRS full 5%', data: accumulationData.C, ...lineStyle(colors.C) },
+      { label: 'D: BRS partial 3%', data: accumulationData.D, ...lineStyle(colors.D, [2,2]) }
+    ]
+  },
+  options: commonOpts
+});
+
+// Chart 2: Monthly income
+new Chart(document.getElementById('chart-income'), {
+  type: 'line',
+  data: {
+    labels: incomeAges,
+    datasets: [
+      { label: 'A: High-3, no investing', data: incomeA, ...lineStyle(colors.A, [4,4]), stepped: 'before' },
+      { label: 'B: High-3 + 5% self', data: incomeB, ...lineStyle(colors.B), stepped: 'before' },
+      { label: 'C: BRS full 5%', data: incomeC, ...lineStyle(colors.C), stepped: 'before' },
+      { label: 'D: BRS partial 3%', data: incomeD, ...lineStyle(colors.D, [2,2]), stepped: 'before' }
+    ]
+  },
+  options: {
+    ...commonOpts,
+    scales: {
+      ...commonOpts.scales,
+      y: { ...commonOpts.scales.y, max: 5500, ticks: { ...commonOpts.scales.y.ticks, callback: (v) => '$' + v.toLocaleString() } }
+    }
+  }
+});
+
+// Chart 3: Cumulative
+new Chart(document.getElementById('chart-cumulative'), {
+  type: 'line',
+  data: {
+    labels: cumAges,
+    datasets: [
+      { label: 'A: High-3, no investing', data: cumA, ...lineStyle(colors.A, [4,4]) },
+      { label: 'B: High-3 + 5% self', data: cumB, ...lineStyle(colors.B) },
+      { label: 'C: BRS full 5%', data: cumC, ...lineStyle(colors.C) },
+      { label: 'D: BRS partial 3%', data: cumD, ...lineStyle(colors.D, [2,2]) }
+    ]
+  },
+  options: {
+    ...commonOpts,
+    scales: {
+      ...commonOpts.scales,
+      y: { ...commonOpts.scales.y, ticks: { color: inkMuted, font: { size: 11 }, callback: (v) => '$' + (v >= 1000000 ? (v/1000000).toFixed(1) + 'M' : (v/1000).toFixed(0) + 'K') } }
+    }
+  }
+});
+
+// Chart 4 & 5: Bar charts for early separation
+const balanceAt60 = { A: [0,0,0], B: [224408,317762,388716], C: [430919,619621,743498], D: [309124,446105,518752] };
+const monthlyAt60 = { A: [0,0,2640], B: [748,1059,3936], C: [1436,2065,4590], D: [1030,1487,3841] };
+const groupLabels = ['Leave at 10 years', 'Leave at 15 years', 'Retire at 20 years'];
+
+new Chart(document.getElementById('chart-balance'), {
+  type: 'bar',
+  data: {
+    labels: groupLabels,
+    datasets: [
+      { label: 'A: High-3, no investing', data: balanceAt60.A, backgroundColor: colors.A, borderRadius: 2, barThickness: 18, categoryPercentage: 0.55, barPercentage: 1.0 },
+      { label: 'B: High-3 + 5% self', data: balanceAt60.B, backgroundColor: colors.B, borderRadius: 2, barThickness: 18, categoryPercentage: 0.55, barPercentage: 1.0 },
+      { label: 'C: BRS full 5%', data: balanceAt60.C, backgroundColor: colors.C, borderRadius: 2, barThickness: 18, categoryPercentage: 0.55, barPercentage: 1.0 },
+      { label: 'D: BRS partial 3%', data: balanceAt60.D, backgroundColor: colors.D, borderRadius: 2, barThickness: 18, categoryPercentage: 0.55, barPercentage: 1.0 }
+    ]
+  },
+  options: { ...commonOpts, scales: { ...commonOpts.scales, x: { ...commonOpts.scales.x, ticks: { ...commonOpts.scales.x.ticks, font: { size: 12 } } } } }
+});
+
+new Chart(document.getElementById('chart-monthly'), {
+  type: 'bar',
+  data: {
+    labels: groupLabels,
+    datasets: [
+      { label: 'A: High-3, no investing', data: monthlyAt60.A, backgroundColor: colors.A, borderRadius: 2, barThickness: 18, categoryPercentage: 0.55, barPercentage: 1.0 },
+      { label: 'B: High-3 + 5% self', data: monthlyAt60.B, backgroundColor: colors.B, borderRadius: 2, barThickness: 18, categoryPercentage: 0.55, barPercentage: 1.0 },
+      { label: 'C: BRS full 5%', data: monthlyAt60.C, backgroundColor: colors.C, borderRadius: 2, barThickness: 18, categoryPercentage: 0.55, barPercentage: 1.0 },
+      { label: 'D: BRS partial 3%', data: monthlyAt60.D, backgroundColor: colors.D, borderRadius: 2, barThickness: 18, categoryPercentage: 0.55, barPercentage: 1.0 }
+    ]
+  },
+  options: {
+    ...commonOpts,
+    scales: {
+      ...commonOpts.scales,
+      x: { ...commonOpts.scales.x, ticks: { ...commonOpts.scales.x.ticks, font: { size: 12 } } },
+      y: { ...commonOpts.scales.y, ticks: { color: inkMuted, font: { size: 11 }, callback: (v) => '$' + v.toLocaleString() } }
+    }
+  }
+});
+
+// Chart 6: Trajectory
+const cAccum = accumulationData.C;
+function trajectory(exitYear) {
+  const arr = [];
+  for (let age = 20; age <= 60; age++) {
+    const yearsServed = age - 20;
+    if (yearsServed <= exitYear) arr.push(cAccum[yearsServed]);
+    else {
+      const balAtExit = cAccum[exitYear];
+      const yrsSinceExit = yearsServed - exitYear;
+      arr.push(Math.round(balAtExit * Math.pow(1.07, yrsSinceExit)));
+    }
+  }
+  return arr;
+}
+const trajAges = [];
+for (let a = 20; a <= 60; a++) trajAges.push('Age ' + a);
+
+new Chart(document.getElementById('chart-trajectory'), {
+  type: 'line',
+  data: {
+    labels: trajAges,
+    datasets: [
+      { label: 'Leave at 10 years', data: trajectory(10), ...lineStyle(colors.C, [4,4]) },
+      { label: 'Leave at 15 years', data: trajectory(15), ...lineStyle(colors.C) },
+      { label: 'Retire at 20 years', data: trajectory(20), ...lineStyle(colors.C, [], 3) }
+    ]
+  },
+  options: commonOpts
+});
+
+// Six-scenario comparison charts (A, A+, B, B+, C, D)
+const sixColors = {
+  A: '#898781',
+  Aplus: '#5C5B59',
+  B: '#2a78d6',
+  Bplus: '#4A3AA7',
+  C: '#1baf7a',
+  D: '#eda100'
+};
+
+const sixLabels = [
+  'A: High-3 only',
+  'A+: High-3, surplus inv',
+  'B: High-3 + 5%',
+  'B+: High-3, optimized',
+  'C: BRS full 5%',
+  'D: BRS partial'
+];
+
+const sixMonthly = [2640, 3506, 3936, 4802, 4590, 3841];
+const sixLifetime = [982080, 1096392, 1153152, 1267464, 1112760, 1013892];
+const sixColorArr = [sixColors.A, sixColors.Aplus, sixColors.B, sixColors.Bplus, sixColors.C, sixColors.D];
+
+new Chart(document.getElementById('chart-six-monthly'), {
+  type: 'bar',
+  data: {
+    labels: sixLabels,
+    datasets: [{
+      data: sixMonthly,
+      backgroundColor: sixColorArr,
+      borderRadius: 3,
+      maxBarThickness: 48,
+      categoryPercentage: 0.85,
+      barPercentage: 0.9
+    }]
+  },
+  options: {
+    ...commonOpts,
+    plugins: {
+      ...commonOpts.plugins,
+      tooltip: {
+        ...commonOpts.plugins.tooltip,
+        callbacks: { label: (ctx) => '$' + ctx.parsed.y.toLocaleString() + '/month' }
+      }
+    },
+    scales: {
+      ...commonOpts.scales,
+      x: { ...commonOpts.scales.x, ticks: { color: inkMuted, font: { size: 10 }, maxRotation: 35, minRotation: 35 } },
+      y: { ...commonOpts.scales.y, ticks: { color: inkMuted, font: { size: 11 }, callback: (v) => '$' + v.toLocaleString() } }
+    }
+  }
+});
+
+new Chart(document.getElementById('chart-six-cumulative'), {
+  type: 'bar',
+  data: {
+    labels: sixLabels,
+    datasets: [{
+      data: sixLifetime,
+      backgroundColor: sixColorArr,
+      borderRadius: 3,
+      maxBarThickness: 48,
+      categoryPercentage: 0.85,
+      barPercentage: 0.9
+    }]
+  },
+  options: {
+    ...commonOpts,
+    plugins: {
+      ...commonOpts.plugins,
+      tooltip: {
+        ...commonOpts.plugins.tooltip,
+        callbacks: { label: (ctx) => '$' + ctx.parsed.y.toLocaleString() }
+      }
+    },
+    scales: {
+      ...commonOpts.scales,
+      x: { ...commonOpts.scales.x, ticks: { color: inkMuted, font: { size: 10 }, maxRotation: 35, minRotation: 35 } },
+      y: { ...commonOpts.scales.y, ticks: { color: inkMuted, font: { size: 11 }, callback: (v) => '$' + (v/1000000).toFixed(2) + 'M' } }
+    }
+  }
+});
+</script>
+
+</body>
+</html>
